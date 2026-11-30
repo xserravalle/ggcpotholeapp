@@ -103,20 +103,20 @@ To ensure maintenance updates do not break existing mobile functionality (such a
    * **Examples**: Simulating a user clicking "Start Drive Patrol", emitting synthetic `DeviceMotionEvent` shocks, clicking "End Patrol", and confirming that the Drive Summary readout displays the incident list.
 
 ### 2.2 Testing Stack (Configured in Our App)
-* **Vitest (`npm test`)**: A blazingly fast unit test runner natively integrated with Vite, currently executing **26 test suites (210+ tests)** across domain logic, repository persistence, validation, privacy, authentication, audio alerts, and role workspaces.
+* **Vitest (`npm test`)**: A blazingly fast unit test runner natively integrated with Vite, currently executing **27 test suites (216 tests)** across domain logic, repository persistence, validation, security headers, privacy, authentication, audio alerts, and role workspaces.
 * **React Testing Library**: Simulates user clicks, text input, modal/drawer flows, and accessibility/screen-reader state.
 * **Oxlint (`npm run lint`)**: Fast static analysis gate paired with TypeScript (`tsc -b`) during `npm run build`.
 * **Optional Future E2E Layer (Playwright)**: Planned as a future post-capstone enhancement for automated cross-browser mobile simulation (intentionally kept out of `package.json` for now to keep installs fast on Cloudflare Pages).
 
 ### 2.3 Automated GitHub Actions CI (Continuous Integration)
-To ensure that broken code cannot be merged into `main`, our CI workflow blueprint (`.github/workflows/ci.yml`, prepared on `security/dependencies`) automatically runs on pull requests:
+To ensure that broken code cannot be merged into `main`, our repository includes a lightweight GitHub Actions workflow (`.github/workflows/ci.yml`) that runs automatically on pull requests and pushes to `main` and `evale`:
 ```yaml
 name: CI
 on:
   pull_request:
     branches: [main, evale]
   push:
-    branches: [main]
+    branches: [main, evale]
 jobs:
   ci:
     runs-on: ubuntu-latest
@@ -130,9 +130,9 @@ jobs:
       - run: npm run lint
       - run: npm test -- --run
       - run: npm run build
-      - run: npm audit --omit=dev --audit-level=high
+      - run: npm audit # non-blocking report
 ```
-*If a test fails, lint errors occur, TypeScript fails to compile, or a high-severity production dependency advisory is detected, GitHub blocks the merge button*, preventing regressions from reaching the production Cloudflare site.
+*If a test fails, lint errors occur, or TypeScript fails to compile, GitHub flags the pull request*, preventing regressions from reaching the production Cloudflare site.
 
 ---
 
@@ -179,8 +179,9 @@ Our architecture enforces **Privacy-by-Design** across five distinct security ba
 * Sensitive municipal actions—such as report triage, bulk verification, officer dispatch, and agency SLA analytics—are gated behind a **Role-Based Authentication & Permissions layer** (`AuthContext`, `src/domain/permissions.ts`) with validated session hydration and brute-force lockout protection on admin passcode entry.
 * General commuters can view hazards, submit reports, and log drives; agency officers only act on their assigned tickets; administrators manage triage, dispatch, and performance reporting.
 
-### 3.5 Local Storage Hardening, Permission Rationales & Data Sovereignty
+### 3.5 Local Storage Hardening, Security Headers, Permission Rationales & Data Sovereignty
 * All user preferences, draft reports, drive sessions, and verification tallies are stored in the user's private browser `localStorage` with schema validation, automated repair, and storage quota monitoring (`reportValidator.ts`, `storageService.ts`).
+* Production traffic served by Cloudflare Pages is hardened with OWASP-compliant HTTP headers in `public/_headers` (Content Security Policy, HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Permissions-Policy`, `COOP`, and immutable `/assets/*` caching).
 * Users see a 1-line rationale prompt (`PermissionRationaleModal`) before the app requests geolocation, motion sensors, or camera access—no surprise location prompts fire on initial page load.
 * Commuters control drive-session retention (`7d`, `30d` default, or `until deleted` with auto-purge) and can export (*"Download my data"*) or wipe (*"Delete all my data"*) their local records at any time from the Settings modal.
 
@@ -229,6 +230,6 @@ A civic technology application is only as valuable as the community that uses it
 When presenting our post-deployment plan to our Software Development 2 classmates, use this 60-second summary:
 
 * **Deployment**: GitHub is our development workbench; Cloudflare Pages is our automated production host. Merging code into `main` automatically updates `sanspotholes.pages.dev` in 45 seconds with 0 downtime.
-* **Testing**: We use Vitest and React Testing Library across 26 automated test suites (210+ tests), paired with Oxlint and TypeScript strict builds, plus a GitHub Actions CI gate blueprint for PR verification.
+* **Testing**: We use Vitest and React Testing Library across 27 automated test suites (216 tests), paired with Oxlint, TypeScript builds, and GitHub Actions CI (`.github/workflows/ci.yml`).
 * **Privacy**: Drive trajectories are kept 100% ephemeral in local device memory. Only isolated, anonymous shock coordinates are shared; commuters can never be tracked or stalked.
 * **Civic Value**: The app solves the distracted driving dilemma by replacing manual forms with automated hands-free patrol, empowering GGC students, Gwinnett DOT, and municipal crews to keep local roads safe.

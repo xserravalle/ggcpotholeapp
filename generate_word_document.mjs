@@ -55,20 +55,6 @@ function createHeading2(text) {
   });
 }
 
-function createHeading3(text) {
-  return new Paragraph({
-    text: text,
-    heading: HeadingLevel.HEADING_3,
-    spacing: { before: 160, after: 60 },
-    run: {
-      font: FONT_NAME,
-      size: 22, // 11pt
-      bold: true,
-      color: COLOR_DARK
-    }
-  });
-}
-
 function createBody(runs, options = {}) {
   const textRuns = Array.isArray(runs) ? runs : [runs];
   return new Paragraph({
@@ -338,28 +324,32 @@ const doc = new Document({
           'Automated bots running our app in real browser engines (Chrome, Firefox, Safari) to verify the entire user journey from starting a drive patrol to generating a PDF docket.'
         ]),
 
-        createHeading2('2.2 Recommended Automated Tools (Already Configured!)'),
+        createHeading2('2.2 Automated Tools Configured in Our App'),
         createBullet([
           { text: 'Vitest (npm test): ', bold: true },
-          'A blazingly fast unit test runner natively integrated with Vite. Runs our test suite in milliseconds.'
+          'A blazingly fast unit test runner natively integrated with Vite, currently running 27 automated test suites (216 tests) across domain logic, repository persistence, validation, privacy, security headers, auth, audio warnings, and role workspaces.'
         ]),
         createBullet([
           { text: 'React Testing Library: ', bold: true },
-          'Industry-standard library for testing user clicks, form submissions, and accessibility screen-reader announcements.'
+          'Industry-standard library for testing user clicks, form submissions, modal/drawer flows, and accessibility screen-reader announcements.'
         ]),
         createBullet([
-          { text: 'Playwright (@playwright/test): ', bold: true },
-          'Already included in our devDependencies. Allows automated cross-browser testing across mobile Chrome, Firefox, and Safari viewports.'
+          { text: 'Oxlint & TypeScript (npm run lint / npm run build): ', bold: true },
+          'Fast static analysis paired with strict TypeScript compilation before deployment.'
+        ]),
+        createBullet([
+          { text: 'Optional Future E2E Layer (Playwright): ', bold: true },
+          'Planned as a post-capstone enhancement for cross-browser mobile automation (kept out of package.json for now to keep Cloudflare Pages builds fast).'
         ]),
 
         createHeading2('2.3 Automated GitHub Actions CI (The "Bouncer")'),
         createBody(
-          'To ensure that broken code cannot be merged into main, we can enable a lightweight GitHub Actions workflow (.github/workflows/ci.yml). Every time a team member opens a Pull Request, GitHub automatically boots an Ubuntu runner and executes:'
+          'Our GitHub Actions workflow (.github/workflows/ci.yml) runs automatically on pull requests and pushes to main and evale. GitHub boots an Ubuntu runner on Node 20 and executes:'
         ),
-        createBullet(['npm ci && npm test && npm run build']),
+        createBullet(['npm ci && npm run lint && npm test -- --run && npm run build (plus a non-blocking npm audit report)']),
         createBody([
-          { text: 'If a test fails or TypeScript throws an error, GitHub blocks the merge button', bold: true },
-          ', guaranteeing that broken code cannot accidentally reach our live Cloudflare site.'
+          { text: 'If a test fails, lint errors occur, or TypeScript throws an error, GitHub flags the PR', bold: true },
+          ', helping prevent regressions from reaching our live Cloudflare Pages site.'
         ]),
 
         // Section 3
@@ -391,14 +381,14 @@ const doc = new Document({
           { text: 'No student names, student IDs, email addresses, vehicle types, or IP addresses are ever attached to public hazard markers.', bold: true }
         ]),
 
-        createHeading2('3.4 Role-Based Administrative Gating'),
+        createHeading2('3.4 Role-Based Administrative & Crew Gating'),
         createBody(
-          'Following our recent pull request (hluna), sensitive operations—such as batch municipal work order dispatch and internal pavement diagnostics—are locked behind Admin Authentication (AuthContext). Regular drivers can view hazards, but cannot trigger administrative dispatches.'
+          'Sensitive municipal operations—such as report triage, bulk verification, officer dispatch, and agency SLA analytics—are protected by Role-Based Authentication and Permissions (AuthContext + src/domain/permissions.ts), including validated session hydration and brute-force lockout protection on admin passcode entry. General commuters can view hazards and submit reports; agency officers act only on assigned tickets.'
         ),
 
-        createHeading2('3.5 Local Data Agency'),
+        createHeading2('3.5 Local Storage Hardening, Security Headers & Data Sovereignty'),
         createBody(
-          'All report drafts and settings are stored locally in the user’s private browser localStorage. Drivers can wipe their local history at any time with one tap in Settings.'
+          'All report drafts, drive sessions, and settings are stored locally in browser localStorage with input validation, automatic repair, quota monitoring, and OWASP Cloudflare Pages security headers (public/_headers: CSP, HSTS, X-Frame-Options, Permissions-Policy). Commuters see explicit permission rationales before location/sensor prompts, choose drive-history retention (7d, 30d default, or until deleted), and can export (JSON) or wipe all local data in one tap from Settings.'
         ),
 
         // Section 4
@@ -553,7 +543,7 @@ const doc = new Document({
         ]),
         createBullet([
           { text: 'Testing: ', bold: true },
-          'We use Vitest for lightning-fast unit tests, React Testing Library for UI components, and Playwright for cross-browser mobile automation.'
+          'We use Vitest and React Testing Library across 27 automated test suites (216 tests), paired with Oxlint, TypeScript builds, and GitHub Actions CI (.github/workflows/ci.yml).'
         ]),
         createBullet([
           { text: 'Privacy: ', bold: true },
@@ -568,7 +558,7 @@ const doc = new Document({
   ]
 });
 
-const OUTPUT_DOCX = 'GGC_SansPotholes_Maintenance_and_Operations_Guide.docx';
+const OUTPUT_DOCX = 'public/GGC_SansPotholes_Maintenance_and_Operations_Guide.docx';
 Packer.toBuffer(doc).then(buffer => {
   fs.writeFileSync(OUTPUT_DOCX, buffer);
   console.log(`Successfully generated Word document: ${OUTPUT_DOCX}`);

@@ -189,9 +189,9 @@ Compiles TypeScript and creates an optimized static bundle in the `dist/` direct
 
 ## 🧪 Testing & CI/CD Status
 
-* **Automated Unit & Component Suite (`npm test`)**: **26 Vitest + React Testing Library test suites (200+ tests)** covering domain state transitions, role permissions, priority scoring, SLA calculations, `ReportRepository`, input validation, storage migration, privacy retention/wipe controls, admin/officer authentication, approaching-hazard audio alerts, reporting/pins, and all role workspaces.
+* **Automated Unit & Component Suite (`npm test`)**: **27 Vitest + React Testing Library test suites (216 tests)** covering domain state transitions, role permissions, priority scoring, SLA calculations, `ReportRepository`, input validation, storage migration, OWASP security headers, privacy retention/wipe controls, admin/officer authentication, approaching-hazard audio alerts, reporting/pins, and all role workspaces.
 * **Static Analysis & Build Verification**: `npm run lint` (`oxlint`) and `npm run build` (`tsc -b && vite build`) validate code quality and TypeScript types before merge.
-* **CI/CD & Deployment Pipeline**: Cloudflare Pages deploys `main` automatically to `https://sanspotholes.pages.dev` and generates isolated preview URLs for feature branches. A GitHub Actions CI gate (`npm ci`, `npm run lint`, `npm test -- --run`, `npm run build`, and production `npm audit`) and OWASP security headers (`public/_headers`) are prepared on dedicated security branches (`security/dependencies`, `security/headers`) for repository-wide rollout.
+* **CI/CD & Security Headers**: `.github/workflows/ci.yml` runs automated `npm ci`, `npm run lint`, `npm test -- --run`, `npm run build`, and a non-blocking `npm audit` report on PRs and pushes to `main` and `evale`. Cloudflare Pages deploys `main` automatically to `https://sanspotholes.pages.dev` with OWASP-compliant headers configured in `public/_headers` (CSP, HSTS, `X-Frame-Options`, `Permissions-Policy`, `COOP`, and immutable `/assets/*` caching).
 
 ---
 
@@ -209,7 +209,7 @@ To keep documentation, sprint progress, and decision history synchronized withou
 
 ## 🔮 Next Steps & Roadmap
 
-1. **Merge Prepared Security & CI Gates**: Fold `security/headers` (OWASP Cloudflare Pages `_headers`) and `security/dependencies` (GitHub Actions `.github/workflows/ci.yml` + advisory upgrades) into `main`.
+1. **Dependency Security Upgrades**: Coordinate team rollout of `security/dependencies` (upgrading transitive advisories and enabling blocking production `npm audit` in CI).
 2. **Shared Cloud Backend**: Coordinate team rollout of the `feature/supabase-backend` branch (Postgres schema, RLS policies, native REST repository, and account deletion) for live multi-device synchronization.
 3. **Field Validation**: Conduct controlled, physical driving runs on GGC campus roads (e.g., Lonnie Harvel Way) and county routes to validate real-world sensor accuracy and tune hit-detection algorithms.
 
