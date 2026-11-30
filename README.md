@@ -197,13 +197,21 @@ Compiles TypeScript and creates an optimized static bundle in the `dist/` direct
 
 ## 🤖 Project Documentation via Discord ProjectBot
 
-To keep documentation, sprint progress, and decision history synchronized without slowing down feature development, the team used a custom **Discord ProjectBot** documentation rig maintained alongside our capstone workflow:
+To keep documentation, sprint progress, and decision history synchronized without manual note-keeping, the team operated a custom **Discord ProjectBot** documentation rig built and maintained by Erick Vale alongside our live project dashboard:
 
-* **What the Rig Does**: Captures team standups, architectural decisions, milestone updates, and technical notes directly inside the project Discord server, organizing unstructured team chat into searchable, structured project records.
-* **How the Team Benefited**:
-  * Preserved rationale behind key pivots (such as replacing per-bump popups with silent 3x clustering, separating client-side demo mode from the deferred Supabase backend, and aligning agencies/officers).
-  * Reduced status-meeting overhead and gave all four teammates a shared source of truth when preparing sprint check-ins, operational docs, and final capstone presentation slides.
-  * Helped keep README updates, testing checklists, and post-deployment guides grounded in what the team actually shipped.
+* **How the Rig Works**:
+  * **Read-Only Chat Export**: Captures Discord history strictly read-only (cannot post, delete, or modify channel messages; private channels are excluded unless explicitly granted View Channels + Read Message History permissions).
+  * **Automated Daily Dashboard Refresh**: Connected to an agent pipeline that updates the hosted project dashboard daily at **6:00 AM** with the latest chat context (**60+ automated updates** since 9/29).
+  * **On-Demand `@ProjectBot` Q&A**: Teammates can `@mention` the bot in Discord for factual summaries of project direction, testing status, feature decisions, and task ownership.
+* **Semester Activity Snapshot (Aug 25 – Nov 26, 2026)**:
+  * **1,935+ team messages** captured and indexed across project channels.
+  * **50+ ideas** documented, **19 feature concepts** tracked from ideation through deployment, and **25+ tasks** logged with owner, status (`Open` / `In Progress` / `Done`), and due dates.
+* **Key Architectural Decisions Captured**:
+  * *Silent 3x auto-logging (9/22–9/29)*: Logged the skeptical PM critique that replaced per-bump popups with silent 3-hit clustering.
+  * *Impact cooldown & sensor metadata (9/29)*: Tracked the 10-second cooldown, serialized GPS lookups, and separate sensor-evidence metadata.
+  * *Cloudflare Pages pivot (10/20–10/26)*: Documented the transition to live web deployment at `sanspotholes.pages.dev`.
+  * *Civic workflow, admin auth, audio warnings & backend coordination (10/8–11/16)*: Tracked feature branch readiness, merge planning, and the decision to keep the Supabase multi-device backend on a dedicated branch pending team approval.
+* **How the Team Benefited**: Eliminated scrolling through 1,935+ chat messages or maintaining manual task spreadsheets, preserved a timestamped audit trail of every architectural pivot, and gave new contributors (such as onboarding David on 11/10) full project context in a single dashboard view.
 
 ---
 
