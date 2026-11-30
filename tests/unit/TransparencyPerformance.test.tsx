@@ -599,5 +599,33 @@ describe('Task 9: Transparency & Performance Analytics', () => {
       expect(screen.getByText('Comprehensive Civic Activity Log')).toBeTruthy();
       expect(screen.getByText('Export Activity Log (CSV)')).toBeTruthy();
     });
+
+    it('invokes onSelectPothole when clicking a report tracking code in the Activity Log', () => {
+      const onSelect = vi.fn();
+      const report = createTestReport({
+        id: 'perf-click-1',
+        trackingCode: 'GAP-2026-DRILL1',
+        status: 'verified',
+        timeline: [
+          {
+            id: 'tl-drill-1',
+            status: 'verified',
+            action: 'ADMIN_VERIFIED',
+            message: 'Verified by staff',
+            actorName: 'Admin',
+            actorRole: 'admin',
+            timestamp: new Date().toISOString(),
+          },
+        ],
+      });
+
+      render(<PerformanceWorkspaceView potholes={[report]} onSelectPothole={onSelect} />);
+
+      fireEvent.click(screen.getByRole('button', { name: /Audit & Activity Log/i }));
+      fireEvent.click(screen.getByRole('button', { name: 'GAP-2026-DRILL1' }));
+
+      expect(onSelect).toHaveBeenCalledTimes(1);
+      expect(onSelect).toHaveBeenCalledWith(report);
+    });
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { migrateReport, migrateReports } from '@/services/storageService';
+import { migrateReport } from '@/services/storageService';
 import { INITIAL_POTHOLES } from '@/data/potholesData';
 
 describe('services/storageService: Report Migration and Idempotency', () => {

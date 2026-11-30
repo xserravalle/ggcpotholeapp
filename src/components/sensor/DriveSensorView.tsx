@@ -59,6 +59,11 @@ interface DriveSensorViewProps {
 
 const CLUSTER_DISTANCE_MILES = 0.022;
 const AUDIO_MUTED_STORAGE_KEY = 'ggc-pothole-sensor-audio-muted';
+const INACTIVE_WARNING_STATUSES = new Set(['fixed', 'closed', 'rejected', 'duplicate']);
+
+export function isActiveHazardForWarning(pothole: Pick<PotholeReport, 'status'>): boolean {
+  return !INACTIVE_WARNING_STATUSES.has(pothole.status);
+}
 
 export interface ActiveHazardAlert {
   id: string;
@@ -284,6 +289,7 @@ export const DriveSensorView: React.FC<DriveSensorViewProps> = ({
     let nearest: { pothole: PotholeReport; distanceFeet: number } | null = null;
 
     for (const p of list) {
+      if (!isActiveHazardForWarning(p)) continue;
       const here = { lat: currentLat, lng: currentLng };
       const there = { lat: p.latitude, lng: p.longitude };
       const distMiles = milesBetween(here, there);
@@ -736,7 +742,7 @@ export const DriveSensorView: React.FC<DriveSensorViewProps> = ({
 
     const provided = potholesRef.current;
     const list = provided && provided.length > 0 ? provided : loadStoredPotholes(INITIAL_POTHOLES);
-    const demo = list[0];
+    const demo = list.find(isActiveHazardForWarning) ?? list[0];
     const id = demo?.id ?? 'DEMO-POT-1';
     const title = demo?.title ?? 'Deep Asphalt Crater';
     const roadName = demo?.roadName || 'Collins Hill Rd';

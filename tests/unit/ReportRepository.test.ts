@@ -359,7 +359,6 @@ describe('LocalStorageReportRepository (Layer 2)', () => {
 
   describe('Storage Quota & Notification Capping (~5MB safeguard)', () => {
     it('caps notifications at 100 entries per recipient key', async () => {
-      const recipientRole: UserRole = 'officer';
       const recipientEmail = 'patrol_chief@gwinnettcounty.com';
 
       const report: PotholeReport = {

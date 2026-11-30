@@ -1,4 +1,3 @@
-import { PotholeReport } from './types';
 import { ReportStatus } from './status';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;

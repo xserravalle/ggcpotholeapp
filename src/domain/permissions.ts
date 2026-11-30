@@ -1,5 +1,4 @@
 import { PotholeReport, Actor, UserRole } from './types';
-import { canTransition, ReportStatus } from './status';
 
 export type CivicAction =
   | 'create'

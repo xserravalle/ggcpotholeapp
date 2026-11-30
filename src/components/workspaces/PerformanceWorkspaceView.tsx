@@ -7,7 +7,6 @@ import {
   Tooltip,
   ResponsiveContainer,
   Cell,
-  Legend,
 } from 'recharts';
 import { PotholeReport } from '../../domain/types';
 import { useReports } from '../../context/ReportsContext';
@@ -17,7 +16,6 @@ import {
   filterActivityLog,
   downloadActivityLogCsv,
   AgencyPerformanceMetrics,
-  ActivityLogEntry,
 } from '../../domain/timelineMetrics';
 import { StatCard, SectionHeader, EmptyState } from '../kit';
 import {
@@ -28,11 +26,9 @@ import {
   RotateCcw,
   Star,
   FileDown,
-  Filter,
   Search,
   Building2,
   Calendar,
-  Layers,
   History,
   TrendingUp,
 } from 'lucide-react';
@@ -106,6 +102,11 @@ export const PerformanceWorkspaceView: React.FC<PerformanceWorkspaceViewProps> =
       totalResolved,
     };
   }, [agencyMetrics]);
+
+  const reportsById = useMemo(
+    () => new Map(allReports.map((r) => [r.id, r])),
+    [allReports]
+  );
 
   // 3. Extract and filter activity log entries
   const allActivityLog = useMemo(() => getActivityLog(allReports), [allReports]);
@@ -710,9 +711,22 @@ export const PerformanceWorkspaceView: React.FC<PerformanceWorkspaceViewProps> =
                             {entry.action.replace(/_/g, ' ')}
                           </span>
 
-                          <span className="text-xs font-bold text-white">
-                            {entry.trackingCode}
-                          </span>
+                          {onSelectPothole && reportsById.has(entry.reportId) ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const report = reportsById.get(entry.reportId);
+                                if (report) onSelectPothole(report);
+                              }}
+                              className="text-xs font-bold text-emerald-300 hover:text-emerald-200 underline decoration-emerald-500/50 underline-offset-2 cursor-pointer transition"
+                            >
+                              {entry.trackingCode}
+                            </button>
+                          ) : (
+                            <span className="text-xs font-bold text-white">
+                              {entry.trackingCode}
+                            </span>
+                          )}
 
                           <span className="text-xs text-slate-400">
                             &bull; {entry.roadName}

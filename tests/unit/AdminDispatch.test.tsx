@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '../helpers/render';
 import { DispatchBoardView } from '@/components/dispatcher/DispatchBoardView';
 import { MunicipalDispatcherModal } from '@/components/potholes/MunicipalDispatcherModal';
-import { PotholeReport, Actor } from '@/domain/types';
+import { PotholeReport } from '@/domain/types';
 import { ReportsContext, ReportsContextType } from '@/context/ReportsContext';
 import { CAMPUS_CENTER } from '@/data/jurisdictionsData';
 import {

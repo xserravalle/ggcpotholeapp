@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '../helpers/render';
-import { DriveSensorView } from '../../src/components/sensor/DriveSensorView';
+import { DriveSensorView, isActiveHazardForWarning } from '../../src/components/sensor/DriveSensorView';
 import * as audioAlertService from '../../src/services/audioAlertService';
 
 // Mock canvas getContext
@@ -108,5 +108,25 @@ describe('DriveSensorView Audio Warnings & Visual Countdown', () => {
     expect(screen.getByTestId('countdown-200ft')).toBeInTheDocument();
 
     vi.useRealTimers();
+  });
+
+  it('excludes fixed, closed, rejected, and duplicate reports from approaching-hazard alerts', () => {
+    expect(isActiveHazardForWarning({ status: 'reported' })).toBe(true);
+    expect(isActiveHazardForWarning({ status: 'verified' })).toBe(true);
+    expect(isActiveHazardForWarning({ status: 'assigned' })).toBe(true);
+    expect(isActiveHazardForWarning({ status: 'in_progress' })).toBe(true);
+    expect(isActiveHazardForWarning({ status: 'reopened' })).toBe(true);
+
+    expect(isActiveHazardForWarning({ status: 'fixed' })).toBe(false);
+    expect(isActiveHazardForWarning({ status: 'closed' })).toBe(false);
+    expect(isActiveHazardForWarning({ status: 'rejected' })).toBe(false);
+    expect(isActiveHazardForWarning({ status: 'duplicate' })).toBe(false);
+  });
+
+  it('cancels active speech output when unmounted', () => {
+    const cancelSpy = vi.spyOn(audioAlertService, 'cancelHazardWarning');
+    const { unmount } = render(<DriveSensorView />);
+    unmount();
+    expect(cancelSpy).toHaveBeenCalled();
   });
 });
