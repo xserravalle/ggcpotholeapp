@@ -1,5 +1,4 @@
 import pptxgen from 'pptxgenjs';
-import path from 'path';
 
 const pres = new pptxgen();
 pres.layout = 'LAYOUT_16x9'; // 10.0 x 5.625 inches
@@ -20,9 +19,6 @@ const GGC_EMERALD = '10B981';
 const GGC_GOLD = 'C4A35A';
 const ACCENT_TEAL = '14B8A6';
 const ACCENT_BLUE = '3B82F6';
-const ACCENT_ROSE = 'EF4444';
-const ACCENT_AMBER = 'F59E0B';
-const ACCENT_PURPLE = '8B5CF6';
 
 const FONT_COMIC = 'Comic Sans MS';
 

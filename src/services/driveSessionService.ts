@@ -1,4 +1,4 @@
-import { DriveSession, DriveBreadcrumb, DriveShockIncident } from '../types/driveSession';
+import { DriveSession, DriveBreadcrumb } from '../types/driveSession';
 
 export const DRIVE_SESSIONS_STORAGE_KEY = 'ggc_drive_sessions_v1';
 

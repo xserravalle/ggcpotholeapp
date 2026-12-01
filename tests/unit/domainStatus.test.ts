@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import {
   canTransition,
   ReportStatus,
-  ALLOWED_TRANSITIONS,
   REPORT_STATUS_LABELS,
   REPORT_STATUS_COLORS,
   MAX_REOPEN_WINDOW_DAYS,

@@ -1,5 +1,5 @@
 import { ReportRepository, ReportFilter, RecipientFilter, UserDataExport } from './ReportRepository';
-import { PotholeReport, Comment, NotificationMessage, Actor, UserRole, TimelineEntry } from '../domain/types';
+import { PotholeReport, Comment, NotificationMessage, Actor, TimelineEntry } from '../domain/types';
 import { CivicAction } from '../domain/permissions';
 import { ActionPayload, ApplyActionResult, applyAction } from '../domain/actions';
 import { priorityScore, suggestPriority } from '../domain/priority';

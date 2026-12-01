@@ -9,7 +9,7 @@ import {
   sanitizeCsvCell,
   generateActivityLogCsv,
 } from '@/domain/timelineMetrics';
-import { PotholeReport, TimelineEntry, UserRole } from '@/domain/types';
+import { PotholeReport } from '@/domain/types';
 import { CommunityScoreboardView } from '@/components/scoreboard/CommunityScoreboardView';
 import { PerformanceWorkspaceView } from '@/components/workspaces/PerformanceWorkspaceView';
 
