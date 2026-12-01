@@ -11,17 +11,19 @@ The platform is a unified **smart-commute and civic infrastructure hub** that pa
 
 The system is architected as a lightweight, client-side **browser application + mobile sensor demo** designed for single-user evaluation:
 
-* **Frontend SPA**: Built with React 19, TypeScript, and Tailwind CSS bundled via Vite. Provides a responsive desktop dispatcher hub and mobile-friendly view.
-* **Mobile Sensor Client**: Utilizes the mobile browser's HTML5 `DeviceMotionEvent` accelerometer API. When mounted inside a vehicle, it samples vertical $G$-forces in real time to capture road impacts. (Note: physical mobile browsers require a secure HTTPS context to grant accelerometer permissions).
-* **Single-User Local Demo**: All hazard reports, tracked spot counters, and review edits are persisted directly in browser `localStorage`. No centralized cloud backend or multi-tenant database is currently running.
+* **Frontend SPA**: Built with React 19, TypeScript, and Tailwind CSS bundled via Vite. Provides role-based workspaces across desktop and mobile viewports (Citizen, Admin Staff, and Agency Field Crew).
+* **Domain & Repository Core**: Encapsulates the civic repair lifecycle (`reported → verified → assigned → in_progress → fixed → closed/reopened`), tabular role-based permissions, multi-factor priority scoring, agency SLA targets, and event-driven state transitions behind a swappable `ReportRepository` interface (backed by `LocalStorageReportRepository` with idempotent migrations).
+* **Mobile Sensor Client**: Utilizes the mobile browser's HTML5 `DeviceMotionEvent` accelerometer API. When mounted inside a vehicle, it samples vertical $G$-forces in real time to capture road impacts, while optional approaching-hazard audio/visual countdown alerts warn drivers before reaching active unresolved potholes. (Note: physical mobile browsers require a secure HTTPS context to grant accelerometer permissions).
+* **Single-User Local Demo & Privacy Controls**: All hazard reports, tracked spot counters, drive sessions, and review edits are persisted directly in browser `localStorage` with input validation, storage repair, quota monitoring, configurable drive-history retention (`7d` / `30d` / `until deleted`), permission rationale prompts, and JSON export / full data wipe controls. No centralized cloud backend is currently required (a Supabase backend prototype lives separately on `feature/supabase-backend` pending team approval).
 * **Simulated Models & Client-Side Engine**: Incorporates simulated parking occupancy load curves, on-device reverse geocoding via OpenStreetMap Nominatim, interactive mapping via Leaflet, and client-side PDF incident docket generation via `jspdf`.
 
 ---
 
 ## 🌟 Key Highlights & System Features
 
-### 1. ⚡ Silent In-Vehicle Sensor & 3x Spot Hit Detection
-* **Zero Driver Distraction**: Runs 100% silently in the background with **zero popups, zero sounds/chimes, and zero phone vibrations** while driving.
+### 1. ⚡ Silent In-Vehicle Sensor, 3x Spot Hit Detection & Approaching-Hazard Warnings
+* **Zero-Distraction Impact Logging**: Bump logging runs silently in the background with **zero popups, zero bump chimes, and zero phone vibrations** when you hit a pothole.
+* **Opt-In Approaching-Hazard Audio Warnings & Visual Countdown**: Separate from silent impact capture, drivers can keep **approaching-hazard proximity warnings** enabled (or mute them persistently with one tap). Using the Web Speech API and directional bearing math (`distanceCalculator.ts` + `audioAlertService.ts`), the app warns once per active unresolved hazard ahead with a 200 ft → 100 ft → Pass visual countdown, automatically skipping already-repaired or closed reports.
 * **3-Hit Proximity Clustering**: Single bumps or speed tables do not create instant public tickets. The system clusters shocks within a **~115-foot radius (`0.022` miles)** based on coordinate distance. Shocks 1 and 2 increment the strike counter quietly. On the **3rd strike**, the hazard is promoted to an official report.
 * **10-Second Cooldown & GPS Serialization**: To prevent multi-axle bounces from a single pothole from registering as multiple hits, the sensor enforces a 10-second cooldown and restricts the device to a single in-flight GPS request at a time. Failed GPS lookups do not log a hit or consume the cooldown.
 * **"Possible Road Hazard" Labeling & Sensor Evidence**: Reports created via sensor strikes are labeled as *"Possible Road Hazard"* (rather than treating motion data as definitive proof of a pothole) and raw sensor strikes are kept separate from citizen confirmations (`verificationsCount`). Each report captures an attached `SensorEvidence` record (number of nearby impacts, highest $G$-force recorded, and first & latest detection timestamps) displayed in the incident details drawer.
@@ -68,7 +70,21 @@ When a hazard is reported, the system automatically classifies the responsible a
 * **Sanitized CSV Export**: Exports work orders for road crews with OWASP formula injection protection (`=`, `+`, `-`, `@` prefix escaping).
 * **Collision-Free Tracking IDs**: Uses native `crypto.randomUUID()` to generate unique database keys (`GW-POT-UUID`) and collision-free tracking numbers.
 
-### 6. 🚗 Simulated Campus & Regional Parking Forecaster
+### 6. 🏛️ Role-Based Civic Repair Workflow & Admin Authentication
+* **Three-Role Access Model (`AuthContext` & `AuthModal`)**: Supports Guest/Citizen accounts, Admin Transportation Staff (passcode-gated with brute-force lockout protection and validated session hydration), and Agency Field Crew demo accounts across all Gwinnett jurisdictions (including City of Dacula).
+* **End-to-End Repair Lifecycle**: Reports progress through explicit state transitions (`reported → verified → assigned → in_progress → fixed → closed`, plus `reopened`, `rejected`, and `duplicate`) enforced by `src/domain/permissions.ts` and `src/domain/actions.ts`.
+* **Dedicated Workspaces**:
+  * **Citizen Workspace**: Duplicate-hazard detection, tracking-code lookup, "My Reports", and post-repair citizen ratings/reopen feedback.
+  * **Admin Workspaces**: Executive Overview, Priority-Scored Triage Queue (with merge & bulk verify), Dispatch Board (officer workload assignment & demo `mailto:` routing), and Agency Performance & SLA Benchmarks + Filterable Activity Log (with CSV export and click-through to reports).
+  * **Officer / Crew Workspace**: Assigned field tickets, route map, Start Work / Mark Fixed actions, and scoped comments.
+  * **Community Scoreboard**: Public transparency metrics comparing agency turnaround times, on-time SLA rates, and citizen ratings.
+
+### 7. 🔒 Security, Validation & Privacy-by-Design
+* **Input Validation & Storage Hardening (`reportValidator.ts`, `storageService.ts`)**: Validates report fields, coordinates, and images; repairs malformed `localStorage` entries automatically; and monitors storage quota.
+* **Explicit Permission Rationales (`PermissionRationaleModal.tsx`)**: Prompts users with a concise 1-line explanation before requesting geolocation, motion sensors, or camera access (no surprise geolocation prompts on load).
+* **Data Sovereignty Controls (`SettingsModal.tsx`)**: Configurable drive-session retention (`7d`, `30d` default, or `until deleted` with auto-purge), one-click JSON export (*"Download my data"*), and one-click local data deletion (*"Delete all my data"*).
+
+### 8. 🚗 Simulated Campus & Regional Parking Forecaster
 * **Commute & Parking Intelligence**: Algorithmic load modeling across GGC campus decks (Deck 1, Lot A, Lot B, Lonnie Harvel) and regional hubs (Costco Duluth, Mall of GA, Sugarloaf Mills).
 * **Predictive Rush Curves**: Simulated parking load curves based on hour of day, weekend rush, weather factors, and GGC class-change turnover periods (10:45 AM, 12:15 PM, 1:45 PM).
 
@@ -104,13 +120,16 @@ The AI turned the post-drive queue into a forced daily review pop-up each mornin
 
 ---
 
-## 🧭 Navigation & Tab Guide
+## 🧭 Navigation & Role Workspace Guide
 
-1. **Dashboard (`UnifiedDashboard`)**: Executive overview combining simulated parking congestion indicators, urgent critical road hazard counters, and quick dispatch shortcuts.
-2. **Hazard Map (`PotholeMapView`)**: Full-screen interactive OpenStreetMap view with custom severity pins, quick-jump municipal presets, and radius circles.
-3. **Drive Sensor (`DriveSensorView`)**: In-vehicle monitoring screen showing live accelerometer readings, 3x spot hit clustering list, and demo simulator buttons.
-4. **My Reports (`MyReportsView`)**: Complete list of user-submitted and 3x-verified reports with in-place review, editing, and photo attachment.
-5. **Authority Hub (`AuthorityHubView`)**: Multi-agency dispatch desk for filtering work orders by city, updating repair status lifecycles, and exporting CSV work orders.
+1. **Dashboard (`UnifiedDashboard`)**: Citizen home combining simulated parking congestion indicators, urgent critical road hazard counters, and quick reporting shortcuts.
+2. **Hazard Map (`PotholeMapView`)**: Full-screen interactive OpenStreetMap view with dual-coded severity pins, personal-report halos, quick-jump municipal presets, and radius circles.
+3. **Drive Sensor (`DriveSensorView`)**: In-vehicle monitoring screen with Drive-Time Mapping, approaching-hazard audio/visual countdown alerts, 3x spot hit clustering bench, and demo simulators.
+4. **My Reports (`MyReportsView`)**: Persistent list of citizen-submitted and 3x-verified reports with tracking-code lookup, duplicate detection, in-place editing, and repair feedback.
+5. **Scoreboard (`CommunityScoreboardView`)**: Public transparency metrics showing repairs completed, average days to fix, on-time SLA performance, and citizen ratings.
+6. **Admin Workspaces** *(Admin sign-in)*: **Admin Overview**, **Triage Queue** (priority scoring, merge, bulk verify), **Dispatch Board** (officer assignment & demo email dispatch), and **Performance & Activity Log** (SLA charts + filterable audit log with CSV export).
+7. **Crew Assignments (`OfficerAssignmentsView`)** *(Officer sign-in)*: Scoped field queue, route overview, and Start Work / Mark Fixed repair updates.
+8. **About & Help (`AboutHelpView`)**: Hardware sensor documentation, accessibility/TTS tips, privacy overview, and capstone presentation links.
 
 ---
 
@@ -168,22 +187,38 @@ Compiles TypeScript and creates an optimized static bundle in the `dist/` direct
 
 ---
 
-## 🧪 Testing Status
+## 🧪 Testing & CI/CD Status
 
-* **First Test Issue Logged (9/29)**: The team logged a formal GitHub test issue specifying critical edge cases:
-  * **Clustering Radius**: Proximity grouping within ~115 ft (`0.022` mi) radius across multiple drive passes.
-  * **10-Second Cooldown & GPS Lock**: Preventing multi-axle bounces from double-counting and handling in-flight GPS timeouts.
-  * **Boundary Conditions**: Testing edge coordinates along municipal borders and unincorporated Gwinnett borders.
-  * **Sensitivity Thresholds**: Calibrating 3.0G impact threshold against normal engine rumble and speed tables.
-  * **Invalid Input Handling**: Ensuring invalid GPS fixes, missing telemetry, or quota exhaustion fail gracefully.
-* **Framework Status**: No automated test framework is active in CI yet. Multi-phase Vitest and Playwright test harness plans have been drafted (see `TESTING.md` and `BUILD_PLAN.md`) for upcoming sprints.
+* **Automated Unit & Component Suite (`npm test`)**: **27 Vitest + React Testing Library test suites (216 tests)** covering domain state transitions, role permissions, priority scoring, SLA calculations, `ReportRepository`, input validation, storage migration, OWASP security headers, privacy retention/wipe controls, admin/officer authentication, approaching-hazard audio alerts, reporting/pins, and all role workspaces.
+* **Static Analysis & Build Verification**: `npm run lint` (`oxlint`) and `npm run build` (`tsc -b && vite build`) validate code quality and TypeScript types before merge.
+* **CI/CD & Security Headers**: `.github/workflows/ci.yml` runs automated `npm ci`, `npm run lint`, `npm test -- --run`, `npm run build`, and a non-blocking `npm audit` report on PRs and pushes to `main` and `evale`. Cloudflare Pages deploys `main` automatically to `https://sanspotholes.pages.dev` with OWASP-compliant headers configured in `public/_headers` (CSP, HSTS, `X-Frame-Options`, `Permissions-Policy`, `COOP`, and immutable `/assets/*` caching).
+
+---
+
+## 🤖 Project Documentation via Discord ProjectBot
+
+To keep documentation, sprint progress, and decision history synchronized without manual note-keeping, the team operated a custom **Discord ProjectBot** documentation rig built and maintained by Erick Vale alongside our live project dashboard:
+
+* **How the Rig Works**:
+  * **Read-Only Chat Export**: Captures Discord history strictly read-only (cannot post, delete, or modify channel messages; private channels are excluded unless explicitly granted View Channels + Read Message History permissions).
+  * **Automated Daily Dashboard Refresh**: Connected to an agent pipeline that updates the hosted project dashboard daily at **6:00 AM** with the latest chat context (**60+ automated updates** since 9/29).
+  * **On-Demand `@ProjectBot` Q&A**: Teammates can `@mention` the bot in Discord for factual summaries of project direction, testing status, feature decisions, and task ownership.
+* **Semester Activity Snapshot (Aug 25 – Nov 26, 2026)**:
+  * **1,935+ team messages** captured and indexed across project channels.
+  * **50+ ideas** documented, **19 feature concepts** tracked from ideation through deployment, and **25+ tasks** logged with owner, status (`Open` / `In Progress` / `Done`), and due dates.
+* **Key Architectural Decisions Captured**:
+  * *Silent 3x auto-logging (9/22–9/29)*: Logged the skeptical PM critique that replaced per-bump popups with silent 3-hit clustering.
+  * *Impact cooldown & sensor metadata (9/29)*: Tracked the 10-second cooldown, serialized GPS lookups, and separate sensor-evidence metadata.
+  * *Cloudflare Pages pivot (10/20–10/26)*: Documented the transition to live web deployment at `sanspotholes.pages.dev`.
+  * *Civic workflow, admin auth, audio warnings & backend coordination (10/8–11/16)*: Tracked feature branch readiness, merge planning, and the decision to keep the Supabase multi-device backend on a dedicated branch pending team approval.
+* **How the Team Benefited**: Eliminated scrolling through 1,935+ chat messages or maintaining manual task spreadsheets, preserved a timestamped audit trail of every architectural pivot, and gave new contributors (such as onboarding David on 11/10) full project context in a single dashboard view.
 
 ---
 
 ## 🔮 Next Steps & Roadmap
 
-1. **Jules Automation**: Integrate GitHub automated workflows / CI agents (Jules) for automated pull request checks, code style enforcement, and test issue verification.
-2. **Shared Cloud Backend**: Transition from client-side `localStorage` to a centralized backend (API + database) for live crowdsourced telemetry and multi-driver hit synchronization.
+1. **Dependency Security Upgrades**: Coordinate team rollout of `security/dependencies` (upgrading transitive advisories and enabling blocking production `npm audit` in CI).
+2. **Shared Cloud Backend**: Coordinate team rollout of the `feature/supabase-backend` branch (Postgres schema, RLS policies, native REST repository, and account deletion) for live multi-device synchronization.
 3. **Field Validation**: Conduct controlled, physical driving runs on GGC campus roads (e.g., Lonnie Harvel Way) and county routes to validate real-world sensor accuracy and tune hit-detection algorithms.
 
 ---
@@ -195,9 +230,9 @@ Developed by the **Georgia Gwinnett College** Capstone Team (School of Science a
 | Team Member | Core Focus & Contributions | Key Git Commits / Deliverables |
 | :--- | :--- | :--- |
 | **Tina Ly** | • Impact Cooldown & GPS Request Serialization<br>• Sensor Evidence Metadata & Impact Tracking<br>• "Possible Road Hazard" Distinction Logic<br>• Requirements Analysis & Feature Consolidation<br>• User Flow Design & Capstone Prototyping | `8543a77` fix(sensor): limit repeated impacts with GPS cooldown<br>`60f7b2f` Add impact cooldown logic for event recording<br>`91374fb` Update myReports filter to include sensor reports<br>`fe13d7d` Enhance PotholeDetailDrawer with sensor evidence details<br>`62a8ee6` Update report promotion logic and descriptions<br>`2599ab6` Add SensorEvidence interface for pothole reports<br>`27b2a8d` Refactor DriveSensorView by cleaning up comments<br>`4e94374` Refactor DriveSensorView to use real GPS coordinates<br>• Feature Consolidation & App Analyzation Research |
-| **Hina Luna** | • Silent 3x Sensor Detection Engine & Waveform<br>• Tracked Hazard Spot Telemetry & Clustering<br>• "My Reports" Inventory & In-Place Edit Modal<br>• Image Compression & Quota Protection<br>• Cryptographic UUIDs & CSV Formula Injection Sanitization | `21fc735` feat: silent 3x spot hit detection<br>`2ceaabc` feat: TrackedHazardSpot & persistence<br>`e1e8816` feat: MyReportsView edit/review modal<br>`64488a0` fix: compressed photo persistence<br>`62a4efd` fix: crypto.randomUUID collision fix<br>`0c1664e` fix: CSV formula injection security<br>`bb06367` fix: pure React state updater transitions<br>`5040cf6` docs: update README for 3x sensor |
-| **Erick Vale** | • Codebase Portability & Cross-Platform Quickstart<br>• OpenStreetMap Tile Integration & Map Layers<br>• Modal Z-Index Stacking & Dialog Hook Refactoring<br>• Sensor Pause Logic & FAB De-duplication<br>• Testing Framework Architecture & Build Plans<br>• PR Reviews & Merge Conflict Resolution | `4265e76` Make quickstart work on any machine<br>`12d4149` Use OpenStreetMap tiles (no API key needed)<br>`09fa99c` Keep map underneath open dialogs<br>`7de1c8c` Call dialog hooks unconditionally (22 lints to 0)<br>`5fbb2a8` Make Pause Sensor stop pothole detection<br>`2d4b456` fix: remove duplicate floating action button<br>`7275829` framework: Add multi-phase reliability framework<br>`59f3841` docs: component guide & hazard refactor plan |
-| **Peyton Holland** | • Project Foundation & Core Application Setup<br>• Leaflet Mapping & Multi-Agency Routing Engine<br>• Gwinnett County & GGC Municipal Datasets<br>• Silent Auto-Logging Concept & Park/Review Queue | `ed0573d` Initial commit: Unified GGC & Gwinnett Hub<br>`f47dc14` Update README.md<br>`d0ef81c` feat: streamline Gwinnett P3 & auto-logging |
+| **Hina Luna** | • Silent 3x Sensor Detection Engine & Waveform<br>• Tracked Hazard Spot Telemetry & Clustering<br>• "My Reports" Inventory & In-Place Edit Modal<br>• Image Compression & Quota Protection<br>• Cryptographic UUIDs & CSV Formula Injection Sanitization<br>• Mobile View, Dual-Coded Map Pins & TTS Enhancements | `21fc735` feat: silent 3x spot hit detection<br>`2ceaabc` feat: TrackedHazardSpot & persistence<br>`e1e8816` feat: MyReportsView edit/review modal<br>`64488a0` fix: compressed photo persistence<br>`62a4efd` fix: crypto.randomUUID collision fix<br>`0c1664e` fix: CSV formula injection security<br>`bb06367` fix: pure React state updater transitions<br>`c2d3ac4` Merge PR #19: Mobile View, pins & TTS updates |
+| **Erick Vale** | • **Security & Architecture Admin**: Domain core, `ReportRepository`, input validation, storage repair/quota monitoring, privacy & data sovereignty controls, OWASP headers & dependency hardening branches<br>• **Civic Repair Workflow**: Citizen/Admin/Dispatch/Crew workspaces, priority scoring, SLA tracking, Community Scoreboard, Performance & Activity Log<br>• **Admin Auth & Audio Warnings**: Role-based authentication (`AuthContext`/`AuthModal`) and approaching-hazard Web Speech audio warnings + visual countdown<br>• **Testing Infrastructure & CI/CD Planning**: Vitest + RTL setup, 20+ unit/integration test suites, GitHub Actions CI workflow planning<br>• **Project Documentation**: Discord ProjectBot documentation rig, README/ops alignment, codebase portability & PR reviews | `222f974`..`610ce17` Domain core, repository, role workspaces & transparency<br>`88b6b35` feat: admin authentication with role-based access<br>`3be30f3` feat: audio warnings & visual countdown for approaching hazards<br>`aa7fd2a` feat(security): input validation, storage repair & quota monitoring<br>`d8004c1` feat(privacy): permission rationales, retention & data sovereignty<br>`9c383e8` fix(authorities): City of Dacula & agency-officer consistency<br>`e7fdd38` / `1f38a5b` Vitest testing infrastructure & repository test suites<br>• Discord ProjectBot documentation workflow |
+| **Peyton Holland** | • Project Foundation & Core Application Setup<br>• Leaflet Mapping & Multi-Agency Routing Engine<br>• Gwinnett County & GGC Municipal Datasets<br>• Silent Auto-Logging Concept & Drive-Time Mapping<br>• Cloudflare Pages Deployment & Ops Guide | `ed0573d` Initial commit: Unified GGC & Gwinnett Hub<br>`adfa609` feat: drive-time route mapping & post-drive readout<br>`0272a8c` chore(deploy): Cloudflare Pages deployment setup<br>`52265ad` docs: post-deployment operations, security & maintenance guide |
 
 ---
 

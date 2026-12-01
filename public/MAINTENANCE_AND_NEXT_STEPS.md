@@ -102,29 +102,37 @@ To ensure maintenance updates do not break existing mobile functionality (such a
    * **Scope**: Automated robotic testing of the live app in a real headless browser.
    * **Examples**: Simulating a user clicking "Start Drive Patrol", emitting synthetic `DeviceMotionEvent` shocks, clicking "End Patrol", and confirming that the Drive Summary readout displays the incident list.
 
-### 2.2 Recommended Testing Stack (Already Configured in our App)
-* **Vitest (`npm test`)**: A blazingly fast unit test runner natively integrated with Vite. Runs our unit test suite in milliseconds.
-* **React Testing Library**: Allows us to simulate user clicks, text input, and screen reader announcements.
-* **Playwright (`@playwright/test`)**: Already present in our `package.json`. Allows automated cross-browser testing across mobile Chrome, Firefox, and Safari viewports.
+### 2.2 Testing Stack (Configured in Our App)
+* **Vitest (`npm test`)**: A blazingly fast unit test runner natively integrated with Vite, currently executing **27 test suites (216 tests)** across domain logic, repository persistence, validation, security headers, privacy, authentication, audio alerts, and role workspaces.
+* **React Testing Library**: Simulates user clicks, text input, modal/drawer flows, and accessibility/screen-reader state.
+* **Oxlint (`npm run lint`)**: Fast static analysis gate paired with TypeScript (`tsc -b`) during `npm run build`.
+* **Optional Future E2E Layer (Playwright)**: Planned as a future post-capstone enhancement for automated cross-browser mobile simulation (intentionally kept out of `package.json` for now to keep installs fast on Cloudflare Pages).
 
 ### 2.3 Automated GitHub Actions CI (Continuous Integration)
-To ensure that broken code cannot be merged into `main`, we can enable a lightweight GitHub Actions workflow (`.github/workflows/ci.yml`). Every time a teammate submits a pull request, GitHub automatically runs:
+To ensure that broken code cannot be merged into `main`, our repository includes a lightweight GitHub Actions workflow (`.github/workflows/ci.yml`) that runs automatically on pull requests and pushes to `main` and `evale`:
 ```yaml
-name: Test & Build Gate
-on: [pull_request]
+name: CI
+on:
+  pull_request:
+    branches: [main, evale]
+  push:
+    branches: [main, evale]
 jobs:
-  verify:
+  ci:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: '.nvmrc'
+          cache: 'npm'
       - run: npm ci
-      - run: npm test
+      - run: npm run lint
+      - run: npm test -- --run
       - run: npm run build
+      - run: npm audit # non-blocking report
 ```
-*If a test fails or TypeScript throws an error, GitHub blocks the merge button*, preventing bugs from reaching the production Cloudflare site.
+*If a test fails, lint errors occur, or TypeScript fails to compile, GitHub flags the pull request*, preventing regressions from reaching the production Cloudflare site.
 
 ---
 
@@ -167,13 +175,15 @@ Our architecture enforces **Privacy-by-Design** across five distinct security ba
   4. The community confirmation count (*"5 drivers confirmed"*).
 * **No student names, student IDs, IP addresses, phone numbers, or account names are ever attached to hazard markers.**
 
-### 3.4 Role-Based Administrative Gating
-* Following our recent pull request (`hluna`), sensitive municipal actions—such as bulk public works dispatch and high-level pavement analytics—are gated behind an **Admin Authentication barrier** (`AuthContext`).
-* General commuters can view hazards and log drives; only authorized administrators can trigger external dispatch workflows.
+### 3.4 Role-Based Administrative & Crew Gating
+* Sensitive municipal actions—such as report triage, bulk verification, officer dispatch, and agency SLA analytics—are gated behind a **Role-Based Authentication & Permissions layer** (`AuthContext`, `src/domain/permissions.ts`) with validated session hydration and brute-force lockout protection on admin passcode entry.
+* General commuters can view hazards, submit reports, and log drives; agency officers only act on their assigned tickets; administrators manage triage, dispatch, and performance reporting.
 
-### 3.5 Local Storage Sanitization
-* All user preferences, draft reports, and local verification tallies are stored in the user's private browser `localStorage`.
-* Commuters have full agency to wipe their local history at any time using the clear data controls in the Settings modal.
+### 3.5 Local Storage Hardening, Security Headers, Permission Rationales & Data Sovereignty
+* All user preferences, draft reports, drive sessions, and verification tallies are stored in the user's private browser `localStorage` with schema validation, automated repair, and storage quota monitoring (`reportValidator.ts`, `storageService.ts`).
+* Production traffic served by Cloudflare Pages is hardened with OWASP-compliant HTTP headers in `public/_headers` (Content Security Policy, HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Permissions-Policy`, `COOP`, and immutable `/assets/*` caching).
+* Users see a 1-line rationale prompt (`PermissionRationaleModal`) before the app requests geolocation, motion sensors, or camera access—no surprise location prompts fire on initial page load.
+* Commuters control drive-session retention (`7d`, `30d` default, or `until deleted` with auto-purge) and can export (*"Download my data"*) or wipe (*"Delete all my data"*) their local records at any time from the Settings modal.
 
 ---
 
@@ -220,6 +230,6 @@ A civic technology application is only as valuable as the community that uses it
 When presenting our post-deployment plan to our Software Development 2 classmates, use this 60-second summary:
 
 * **Deployment**: GitHub is our development workbench; Cloudflare Pages is our automated production host. Merging code into `main` automatically updates `sanspotholes.pages.dev` in 45 seconds with 0 downtime.
-* **Testing**: We use Vitest for lightning-fast unit tests, React Testing Library for UI components, and Playwright for automated mobile browser simulation.
+* **Testing**: We use Vitest and React Testing Library across 27 automated test suites (216 tests), paired with Oxlint, TypeScript builds, and GitHub Actions CI (`.github/workflows/ci.yml`).
 * **Privacy**: Drive trajectories are kept 100% ephemeral in local device memory. Only isolated, anonymous shock coordinates are shared; commuters can never be tracked or stalked.
 * **Civic Value**: The app solves the distracted driving dilemma by replacing manual forms with automated hands-free patrol, empowering GGC students, Gwinnett DOT, and municipal crews to keep local roads safe.

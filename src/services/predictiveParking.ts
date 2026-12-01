@@ -145,7 +145,7 @@ export function generate24HourForecast(lot: ParkingLot, params: SimulationParams
   return points;
 }
 
-export function generate7DayCongestionMatrix(lot: ParkingLot, currentHour: number) {
+export function generate7DayCongestionMatrix(lot: ParkingLot, _currentHour: number) {
   const days: SimulationParams['dayOfWeek'][] = [
     'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'
   ];
