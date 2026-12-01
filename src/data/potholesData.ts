@@ -1,6 +1,6 @@
 import { PotholeReport } from '../types/pothole';
 import { distanceFromCampusMiles } from '../services/distanceCalculator';
-import { migrateReport } from '../services/storageService';
+import { migrateReport } from '../services/reportMigration';
 
 const RAW_POTHOLES: Omit<PotholeReport, 'distanceFromGgcMiles' | 'priority' | 'priorityScore' | 'timeline'>[] = [
   // --- GGC CAMPUS IMMEDIATE RADIUS (from ggcpotholeprototype & GGC pilot) ---
