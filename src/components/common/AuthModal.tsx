@@ -469,7 +469,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                     />
                   </div>
                   <p className="text-[10px] text-slate-400 mt-1">
-                    Prototype test passcode: <code className="text-amber-300 font-mono">admin</code>
+                    Local browser demo mode &mdash; contact project maintainers for staff passcode.
                   </p>
                 </div>
 

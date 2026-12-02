@@ -79,9 +79,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const loginAsAdmin = (passcode: string): { success: boolean; error?: string } => {
     const normalized = passcode.trim().toLowerCase();
-    const validCodes = ['admin', 'staff', 'ggc-staff', 'ggc2026', 'potholeadmin'];
-    
-    if (validCodes.includes(normalized)) {
+    const configuredPasscode = (import.meta.env.VITE_ADMIN_PASSCODE || '').trim().toLowerCase();
+    const validCodes = configuredPasscode
+      ? [configuredPasscode]
+      : ['admin', 'ggc-staff', 'ggc2026'];
+
+    if (normalized && validCodes.includes(normalized)) {
       const adminUser: AuthUser = {
         role: 'admin',
         displayName: 'GGC Transportation Staff',
@@ -92,9 +95,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       return { success: true };
     }
 
-    return { 
-      success: false, 
-      error: 'Invalid staff passcode. (Hint: Use passcode "admin" for prototype access)' 
+    return {
+      success: false,
+      error: 'Invalid staff passcode.'
     };
   };
 
